@@ -1,0 +1,184 @@
+TripTimer.cs:5: public float tripTimeLimit = 120f;
+TripTimer.cs:6: public bool holdUntilGo = false;   // true while the 3-2-1-GO countdown plays (timer does not count yet)
+TripTimer.cs:8: private bool timerStarted = false;
+TripTimer.cs:13: gameManager = GetComponent<GameManager>();
+TripTimer.cs:18: timeRemaining = tripTimeLimit;
+TripTimer.cs:23: if (gameManager == null)
+TripTimer.cs:30: int neededToStart = gameManager.levelNumber == 3 ? 1 : gameManager.CalculateRequiredPassengers();
+TripTimer.cs:31: if (!timerStarted && !holdUntilGo && gameManager.passengersOnboard >= neededToStart)
+TripTimer.cs:33: timerStarted = true;
+TripTimer.cs:38: timeRemaining -= Time.deltaTime;
+TripTimer.cs:40: if (timeRemaining <= 0f)
+TripTimer.cs:42: timeRemaining = 0f;
+TripTimer.cs:43: gameManager.timeExpired = true;
+TripTimer.cs:45: if (gameManager.gameOverText != null)
+TripTimer.cs:52: if (gameManager.restartButton != null)
+TripTimer.cs:57: enabled = false;
+TripTimer.cs:70: timeRemaining += seconds;
+TripTimer.cs:73: public float GetTimeRemaining()
+PassengerPickup.cs:11: public bool hasBoarded = false;
+PassengerPickup.cs:13: public float boardingSpeed = 3f;      // walk speed toward the tricycle
+PassengerPickup.cs:14: public float idleSeconds = 2f;        // idle for a moment after appearing, then walk to the tricycle
+PassengerPickup.cs:16: private bool isApproaching = false;
+PassengerPickup.cs:19: public void ReleaseSpot() { isLoose = false; gameObject.SetActive(false); }
+PassengerPickup.cs:26: [HideInInspector] public float boardedAt;        // Time.time when the passenger boarded (used for tip)
+PassengerPickup.cs:27: [HideInInspector] public float tripMeters;       // meters the tricycle actually drove with this passenger (for tip)
+PassengerPickup.cs:31: public string displayName = "Pasahero";   // Filipino name, tied to the model
+PassengerPickup.cs:32: public string jobTitle = "";              // job = model prefab name
+PassengerPickup.cs:35: public float walkSeconds = 3f;   // how long the passenger walks after arriving (drop-off)
+PassengerPickup.cs:36: public float walkSpeed = 1.5f;   // how fast the passenger walks back / drop-off
+PassengerPickup.cs:38: [Header("Patience")]
+PassengerPickup.cs:39: public int maxPatience = 3;      // how many obstacle hits before this passenger falls out
+PassengerPickup.cs:40: public float looseSeconds = 2f;  // how long the passenger stays out after falling
+PassengerPickup.cs:41: public float respawnSeconds = 2f; // how long before a new passenger shows up at the terminal
+PassengerPickup.cs:42: public float pickupRadius = 5f;  // a respawned passenger waits at the spot and walks to the tricycle when the player is this close
+PassengerPickup.cs:43: [HideInInspector] public int patience;
+PassengerPickup.cs:45: [Header("Patience Dialogue")]
+PassengerPickup.cs:46: public string[] angryLines = { "Boss, naiinis na po ako!", "Pwede po bang ingat naman?", "Ang lakas naman ng tama natin!" };
+PassengerPickup.cs:47: public string[] fallLines = { "Ayoko na po! Bababa na ako!", "Sige na po, dito na lang ako!", "Ang sama naman po ng biyahe!" };
+PassengerPickup.cs:51: private bool isReturning = false;
+PassengerPickup.cs:52: private bool isLoose = false;     // true while the passenger has fallen out or is being dropped off (not walking)
+PassengerPickup.cs:53: private bool stayAtSpawn = false; // respawned passengers wait at the terminal spot instead of walking to the tricycle
+PassengerPickup.cs:54: private int claimedSlot = -1;
+PassengerPickup.cs:56: private string lastState = "Idle";
+PassengerPickup.cs:61: string digits = name.Length >= 2 ? name.Substring(name.Length - 2) : "";
+PassengerPickup.cs:64: if (d.name == "Destination_" + digits) return d;
+PassengerPickup.cs:71: if (targetDestination == null) targetDestination = FindHomeDestination();
+PassengerPickup.cs:72: homeDestination = targetDestination;
+PassengerPickup.cs:79: transform.localScale = Vector3.one;
+PassengerPickup.cs:81: displayName = name;
+PassengerPickup.cs:82: jobTitle = modelPrefab.name;
+PassengerPickup.cs:84: Transform oldModel = transform.Find("Model");
+PassengerPickup.cs:85: if (oldModel != null)
+PassengerPickup.cs:87: oldModel.name = "OldModel";
+PassengerPickup.cs:91: Transform model = Instantiate(modelPrefab, transform).transform;
+PassengerPickup.cs:92: model.name = "Model";
+PassengerPickup.cs:93: model.localPosition = Vector3.zero;
+PassengerPickup.cs:94: model.localRotation = Quaternion.identity;
+PassengerPickup.cs:95: model.localScale = modelPrefab.transform.localScale;
+PassengerPickup.cs:100: animator = model.GetComponentInChildren<Animator>();
+PassengerPickup.cs:102: spawnPosition = spot;
+PassengerPickup.cs:103: transform.position = spot;
+PassengerPickup.cs:104: patience = maxPatience;
+PassengerPickup.cs:111: if (transform.Find("Model") == null) return;
+PassengerPickup.cs:113: animator = transform.Find("Model").GetComponentInChildren<Animator>();
+PassengerPickup.cs:114: patience = maxPatience;
+PassengerPickup.cs:122: if (!capsule.transform.IsChildOf(model)) capsule.enabled = false;
+PassengerPickup.cs:128: spawnedAt = Time.time;   // start the idle wait each time it appears
+PassengerPickup.cs:134: if (hasBoarded || isLoose || gameManager == null || boardingPoint == null) return;
+PassengerPickup.cs:136: if (playerTransform == null)
+PassengerPickup.cs:138: GameObject player = GameObject.FindGameObjectWithTag("Player");
+PassengerPickup.cs:139: if (player == null) return;
+PassengerPickup.cs:140: playerTransform = player.transform;
+PassengerPickup.cs:147: Vector3 mine = new Vector3(transform.position.x, 0f, transform.position.z);
+PassengerPickup.cs:148: Vector3 theirs = new Vector3(playerTransform.position.x, 0f, playerTransform.position.z);
+PassengerPickup.cs:149: if (Vector3.Distance(mine, theirs) <= pickupRadius)
+PassengerPickup.cs:151: stayAtSpawn = false;
+PassengerPickup.cs:154: isApproaching = true;
+PassengerPickup.cs:162: if (!isApproaching && !isReturning && Time.time - spawnedAt >= idleSeconds)
+PassengerPickup.cs:169: Vector3 target = boardingPoint.position;
+PassengerPickup.cs:170: target.y = transform.position.y;
+PassengerPickup.cs:173: if (Vector3.Distance(transform.position, target) <= 0.1f)
+PassengerPickup.cs:182: if (Vector3.Distance(transform.position, spawnPosition) <= 0.1f)
+PassengerPickup.cs:184: isReturning = false;
+PassengerPickup.cs:193: if (claimedSlot != -1) return true;
+PassengerPickup.cs:195: for (int i = 0; i < gameManager.passengers.Length; i++)
+PassengerPickup.cs:197: if (gameManager.passengers[i] == null)
+PassengerPickup.cs:199: gameManager.passengers[i] = this;
+PassengerPickup.cs:200: claimedSlot = i;
+PassengerPickup.cs:212: isReturning = false;
+PassengerPickup.cs:213: isApproaching = true;
+PassengerPickup.cs:219: isApproaching = false;
+PassengerPickup.cs:220: isReturning = true;
+PassengerPickup.cs:222: if (claimedSlot >= 0) gameManager.passengers[claimedSlot] = null;
+PassengerPickup.cs:223: claimedSlot = -1;
+PassengerPickup.cs:231: Vector3 spot = nearPos + new Vector3(3f, 0f, 3f);
+PassengerPickup.cs:232: spot.y = RoadHeightAt(spot.x, spot.z) + groundOffset;
+PassengerPickup.cs:233: spawnPosition = spot;
+PassengerPickup.cs:234: transform.position = spot;
+PassengerPickup.cs:235: patience = maxPatience;
+PassengerPickup.cs:236: isApproaching = false;
+PassengerPickup.cs:237: isReturning = false;
+PassengerPickup.cs:238: isLoose = false;
+PassengerPickup.cs:239: hasBoarded = false;
+PassengerPickup.cs:240: stayAtSpawn = true;
+PassengerPickup.cs:241: claimedSlot = -1;
+PassengerPickup.cs:242: spawnedAt = Time.time;
+PassengerPickup.cs:249: stayAtSpawn = false;
+PassengerPickup.cs:250: isApproaching = false;
+PassengerPickup.cs:251: if (targetDestination == null) targetDestination = homeDestination != null ? homeDestination : FindHomeDestination();
+PassengerPickup.cs:252: hasBoarded = true;
+PassengerPickup.cs:254: boardedAt = Time.time;
+PassengerPickup.cs:255: tripMeters = 0f;
+PassengerPickup.cs:256: lastTripPos = playerTransform != null ? playerTransform.position : transform.position;
+PassengerPickup.cs:261: if (gameManager.uiManager != null) gameManager.uiManager.PassengerBoarded(this);
+PassengerPickup.cs:264: int countdownNeeded = gameManager.levelNumber == 3 ? 1 : gameManager.requiredLaps;   // Level 3: countdown on the first pickup
+PassengerPickup.cs:265: if (gameManager.passengersOnboard >= countdownNeeded && gameManager.uiManager != null)
+PassengerPickup.cs:270: if (gameManager.levelNumber != 3) gameManager.RefillWaiting(this);
+PassengerPickup.cs:273: if (gameManager.levelNumber == 3 && targetDestination != null) targetDestination.gameObject.SetActive(true);
+PassengerPickup.cs:282: if (transform.parent == null || name.Length < 2) return;
+PassengerPickup.cs:283: string digits = name.Substring(name.Length - 2);
+PassengerPickup.cs:286: Transform next = transform.parent.Find("Passenger_" + (number + 1).ToString("D2"));
+PassengerPickup.cs:287: if (next != null) next.gameObject.SetActive(true);
+PassengerPickup.cs:290: void WalkTo(Vector3 target, float speed)
+PassengerPickup.cs:292: Vector3 direction = target - transform.position;
+PassengerPickup.cs:293: direction.y = 0f;
+PassengerPickup.cs:296: transform.rotation = Quaternion.LookRotation(direction);
+PassengerPickup.cs:299: transform.position = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
+PassengerPickup.cs:304: lastState = stateName;
+PassengerPickup.cs:305: if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null && animator.HasState(0, Animator.StringToHash(stateName)))
+PassengerPickup.cs:317: public float dropSeconds = 5f;        // how long the passenger jumps in place before disappearing
+PassengerPickup.cs:318: public float groundOffset = 0.05f;    // keeps the feet just above the road surface
+PassengerPickup.cs:328: hasBoarded = false;
+PassengerPickup.cs:329: isLoose = true;   // stops the walk-back logic while they are being dropped off
+PassengerPickup.cs:330: targetDestination = null;
+PassengerPickup.cs:333: Vector3 p = boardingPoint.position;
+PassengerPickup.cs:334: transform.position = new Vector3(p.x, RoadHeightAt(p.x, p.z) + groundOffset, p.z);
+PassengerPickup.cs:339: if (gameManager.uiManager != null) gameManager.uiManager.PassengerDropped(this);
+PassengerPickup.cs:351: if (gm == null || gm.gameWon || gm.IsOver()) return;
+PassengerPickup.cs:353: List<PassengerPickup> boarded = new List<PassengerPickup>();
+PassengerPickup.cs:356: if (p != null && p.hasBoarded) boarded.Add(p);
+PassengerPickup.cs:359: if (boarded.Count == 0) return;
+PassengerPickup.cs:361: PassengerPickup victim = boarded[Random.Range(0, boarded.Count)];
+PassengerPickup.cs:362: victim.patience--;
+PassengerPickup.cs:364: if (victim.patience <= 0)
+PassengerPickup.cs:368: else if (victim.patience == 1)
+PassengerPickup.cs:377: if (gameManager.uiManager != null) gameManager.uiManager.PassengerAngry(this, RandomLine(angryLines));
+PassengerPickup.cs:385: hasBoarded = false;
+PassengerPickup.cs:386: isLoose = true;
+PassengerPickup.cs:387: targetDestination = null;
+PassengerPickup.cs:391: if (gameManager.uiManager != null && gameManager.uiManager.passengerProgress != null)
+PassengerPickup.cs:401: Vector3 p = boardingPoint.position;
+PassengerPickup.cs:402: transform.position = new Vector3(p.x, RoadHeightAt(p.x, p.z) + groundOffset, p.z);
+PassengerPickup.cs:407: if (gameManager.uiManager != null) gameManager.uiManager.PassengerFallOut(this, RandomLine(fallLines));
+PassengerPickup.cs:413: if (claimedSlot >= 0 && gameManager.passengers[claimedSlot] == this) gameManager.passengers[claimedSlot] = null;
+PassengerPickup.cs:414: claimedSlot = -1;
+PassengerPickup.cs:426: patience = maxPatience;
+PassengerPickup.cs:427: isApproaching = false;
+PassengerPickup.cs:428: isReturning = false;
+PassengerPickup.cs:429: isLoose = false;
+PassengerPickup.cs:430: stayAtSpawn = waitAtSpawn;   // fallen replacements wait at the terminal until the player is close
+PassengerPickup.cs:431: targetDestination = homeDestination;
+PassengerPickup.cs:432: claimedSlot = -1;
+PassengerPickup.cs:433: spawnedAt = Time.time;
+PassengerPickup.cs:439: if (lines == null || lines.Length == 0) return "";
+PassengerPickup.cs:445: return animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null && animator.HasState(0, Animator.StringToHash("Loose"));
+PassengerPickup.cs:451: if (roadMeshes == null)
+PassengerPickup.cs:453: var list = new System.Collections.Generic.List<MeshFilter>();
+PassengerPickup.cs:455: if (mf.name.StartsWith("GUIDE_ROAD_LOWPOLY_") && mf.sharedMesh != null) list.Add(mf);
+PassengerPickup.cs:456: roadMeshes = list.ToArray();
+PassengerPickup.cs:459: float best = float.NaN;
+PassengerPickup.cs:462: var v = mf.sharedMesh.vertices;
+PassengerPickup.cs:463: var tri = mf.sharedMesh.triangles;
+PassengerPickup.cs:464: Transform t = mf.transform;
+PassengerPickup.cs:465: for (int i = 0; i < tri.Length; i += 3)
+PassengerPickup.cs:467: Vector3 a = t.TransformPoint(v[tri[i]]);
+PassengerPickup.cs:468: Vector3 b = t.TransformPoint(v[tri[i + 1]]);
+PassengerPickup.cs:469: Vector3 c = t.TransformPoint(v[tri[i + 2]]);
+PassengerPickup.cs:470: float den = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+PassengerPickup.cs:471: if (Mathf.Abs(den) < 1e-6f) continue;
+PassengerPickup.cs:472: float w1 = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / den;
+PassengerPickup.cs:473: float w2 = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / den;
+PassengerPickup.cs:474: float w3 = 1f - w1 - w2;
+PassengerPickup.cs:476: float y = w1 * a.y + w2 * b.y + w3 * c.y;
+PassengerPickup.cs:477: if (float.IsNaN(best) || y > best) best = y;

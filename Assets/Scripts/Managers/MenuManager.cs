@@ -17,13 +17,18 @@ public class MenuManager : MonoBehaviour
     // Level this scene belongs to (only the levels that have a Next Level button set this)
     public LevelData levelData;
 
+    // Canvas-level "not enough XP" notice (set in the scene). Stays visible above the win panel.
+    public GameObject lockedNotification;
+    public float lockedNotificationSeconds = 2.5f;
+    private float lockedNotificationTimer = 0f;
+
     // Restarts whichever level is currently loaded (MainMap, Level_02, ...)
     public void RestartGame() { SceneManager.LoadScene(SceneManager.GetActiveScene().name); }
 
     public void SetMasterVolume(float volume) { AudioListener.volume = volume; }
 
     // NEXT LEVEL button: loads the next level only if the player has enough Total XP.
-    // If not, shows a notice with the XP needed (same layer as the DELIVERED notice).
+    // If not, shows a notice with the XP needed.
     public void NextLevel()
     {
         if (levelData == null || levelData.nextLevelScene == "") return;
@@ -31,8 +36,16 @@ public class MenuManager : MonoBehaviour
         int needed = levelData.nextLevelRequiredXP;
         if (ScoreManager.GetTotalXP() < needed)
         {
-            UIManager ui = FindAnyObjectByType<UIManager>();
-            if (ui != null) ui.ShowSuccess("KAILANGAN NG " + needed.ToString("N0") + " XP PARA MA-UNLOCK");
+            if (lockedNotification != null)
+            {
+                lockedNotification.SetActive(true);
+                lockedNotificationTimer = lockedNotificationSeconds;
+            }
+            else
+            {
+                UIManager ui = FindAnyObjectByType<UIManager>();
+                if (ui != null) ui.ShowSuccess("KAILANGAN NG " + needed.ToString("N0") + " XP PARA MA-UNLOCK");
+            }
             return;
         }
 
@@ -61,6 +74,13 @@ public class MenuManager : MonoBehaviour
 
     void Update()
     {
+        // Hide the XP notice after a few seconds (unscaled, so it still counts down when the game is paused)
+        if (lockedNotificationTimer > 0f)
+        {
+            lockedNotificationTimer -= Time.unscaledDeltaTime;
+            if (lockedNotificationTimer <= 0f && lockedNotification != null) lockedNotification.SetActive(false);
+        }
+
         RectTransform bg = menuBackground as RectTransform;
         if (bg == null) return;
 
