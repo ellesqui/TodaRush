@@ -25,6 +25,11 @@ public class CameraOcclusionFade : MonoBehaviour
         public bool blocking;                      // true while between the camera and the player
         public float alpha = 1f;                   // 1 = normal, lower = faded
         public bool usingCopies;                   // true while the copies are assigned
+
+        // Property-block path (materials with _CameraFade and no _Surface). No material copies are made.
+        public bool usesBlock;                     // true for dithered _CameraFade renderers
+        public MaterialPropertyBlock block;        // holds the renderer's property block while we work on it
+        public float baseFade = 1f;                // _CameraFade value the renderer had before we touched it (usually 1)
     }
 
     List<FadeItem> items = new List<FadeItem>();
@@ -82,6 +87,19 @@ public class CameraOcclusionFade : MonoBehaviour
         item.rend = r;
         item.originals = r.sharedMaterials;
         int n = item.originals.Length;
+
+        // Property-block path: every real material has _CameraFade and none uses _Surface.
+        // Mixed renderers (some slots with _Surface) are not handled here and are skipped.
+        if (IsCameraFadeOnly(item.originals))
+        {
+            item.usesBlock = true;
+            item.block = new MaterialPropertyBlock();
+            r.GetPropertyBlock(item.block);                                   // keep existing block values
+            item.baseFade = item.block.HasFloat("_CameraFade") ? item.block.GetFloat("_CameraFade") : 1f;
+            items.Add(item);
+            return;
+        }
+
         item.copies = new Material[n];
         item.colorProps = new string[n];
         item.originalColors = new Color[n];
@@ -107,6 +125,20 @@ public class CameraOcclusionFade : MonoBehaviour
             return;
         }
         items.Add(item);
+    }
+
+    // True when every non-null material has _CameraFade and none has _Surface
+    bool IsCameraFadeOnly(Material[] mats)
+    {
+        bool any = false;
+        foreach (Material m in mats)
+        {
+            if (m == null) continue;
+            if (m.HasProperty("_Surface")) return false;
+            if (!m.HasProperty("_CameraFade")) return false;
+            any = true;
+        }
+        return any;
     }
 
     // Returns the color property name this material uses, or null
@@ -165,6 +197,12 @@ public class CameraOcclusionFade : MonoBehaviour
 
     void UpdateFade(FadeItem item)
     {
+        if (item.usesBlock)
+        {
+            UpdateBlockFade(item);
+            return;
+        }
+
         float wanted = item.blocking ? obstructAlpha : 1f;
         if (item.alpha == wanted && (wanted == 1f) != item.usingCopies) return;
         if (item.alpha == wanted && wanted == 1f) return;
@@ -182,6 +220,20 @@ public class CameraOcclusionFade : MonoBehaviour
             item.rend.sharedMaterials = item.originals;
             item.usingCopies = false;
         }
+    }
+
+    // Dithered fade through MaterialPropertyBlock: sets _CameraFade = baseFade * alpha.
+    // Existing block values are read first and kept; only _CameraFade is changed.
+    void UpdateBlockFade(FadeItem item)
+    {
+        float wanted = item.blocking ? obstructAlpha : 1f;
+        if (item.alpha == wanted) return;
+
+        item.alpha = Mathf.MoveTowards(item.alpha, wanted, fadeSpeed * Time.deltaTime);
+
+        item.rend.GetPropertyBlock(item.block);                              // re-read so other values stay current
+        item.block.SetFloat("_CameraFade", item.baseFade * item.alpha);     // back to baseFade when fully visible
+        item.rend.SetPropertyBlock(item.block);
     }
 
     // Makes the transparent copies (only once per material) and assigns them
