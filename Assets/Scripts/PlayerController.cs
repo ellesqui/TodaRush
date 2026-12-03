@@ -33,10 +33,15 @@ public class PlayerController : MonoBehaviour
     private bool handbrakeOn = false;
     private AudioSource engineSource;
     private AudioSource boostSource;
+    private AudioSource brakeSource;   // own source for the brake sound, so it always plays
 
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
+
+        // Brake sound has its own AudioSource, created here, so it does not depend on AudioManager
+        brakeSource = gameObject.AddComponent<AudioSource>();
+        brakeSource.playOnAwake = false;
     }
 
     void Start()
@@ -57,6 +62,7 @@ public class PlayerController : MonoBehaviour
         // Boost sound (one shot)
         boostSource = gameObject.AddComponent<AudioSource>();
         boostSource.outputAudioMixerGroup = sfxGroup;
+        brakeSource.outputAudioMixerGroup = sfxGroup;
     }
 
     void Update()
@@ -76,8 +82,8 @@ public class PlayerController : MonoBehaviour
 
         // Handbrake: works only while the player is allowed to drive
         handbrakeOn = handbrakeEnabled && canDrive && Input.GetKey(handbrakeKey);
-        if (Input.GetKeyDown(handbrakeKey) && handbrakeOn && boostSource != null && brakeClip != null)
-            boostSource.PlayOneShot(brakeClip);
+        if (Input.GetKeyDown(handbrakeKey) && handbrakeEnabled && canDrive && brakeSource != null && brakeClip != null)
+            brakeSource.PlayOneShot(brakeClip);
     }
 
     void FixedUpdate()

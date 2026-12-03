@@ -5,6 +5,7 @@ using UnityEngine.UI;
 // Only what Unity's built-in button events cannot do:
 // settings tab highlight, master volume, restart of the current scene, the mouse parallax on the menu background,
 // and the Next Level button (checks the XP needed for the next level).
+// Graphics Quality is handled by GraphicsQuality.cs (UI folder).
 public class MenuManager : MonoBehaviour
 {
     public GameObject audioContent, graphicsContent, controlsContent;
@@ -67,8 +68,10 @@ public class MenuManager : MonoBehaviour
 
         for (int i = 0; i < 3; i++)
         {
-            contents[i].SetActive(i == index);
-            tabs[i].color = i == index ? orange : dark;
+            // Skip a missing panel or tab (for example, the Controls panel is not in the main menu),
+            // so the rest of the click still runs, including the button click sound.
+            if (contents[i] != null) contents[i].SetActive(i == index);
+            if (tabs[i] != null) tabs[i].color = i == index ? orange : dark;
         }
     }
 

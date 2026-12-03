@@ -237,7 +237,7 @@ public class PassengerPickup : MonoBehaviour
         isReturning = false;
         isLoose = false;
         hasBoarded = false;
-        stayAtSpawn = true;
+        stayAtSpawn = false;   // walks to the tricycle right away (after the short idle), no waiting for the player to come close
         claimedSlot = -1;
         spawnedAt = Time.time;
         gameObject.SetActive(true);

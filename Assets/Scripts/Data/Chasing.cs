@@ -2,7 +2,8 @@ using UnityEngine;
 using UnityEngine.AI;
 
 // Makes the dog walk around on the road, then chase the player when they get close.
-// Needs: NavMeshAgent on the dog, and the road baked as a NavMesh.
+// Plays one bark each time the player gets close.
+// Needs: NavMeshAgent and AudioSource on the dog, and the road baked as a NavMesh.
 public class Chasing : MonoBehaviour
 {
     private float detectRadius = 12f;   // start chasing when the player is this close
@@ -12,13 +13,17 @@ public class Chasing : MonoBehaviour
     private float wanderRadius = 30f;   // how far to look for a random road point
     public ObstacleData data;          // required: settings asset
 
+    public AudioClip barkSound;        // the bark sound (set in the Inspector)
+
     private NavMeshAgent agent;
+    private AudioSource audioSource;
     private Transform player;
     private bool chasing;
 
     void Start()
     {
         agent = GetComponent<NavMeshAgent>();
+        audioSource = GetComponent<AudioSource>();
         if (data == null) Debug.LogWarning(name + " has no ObstacleData assigned!");
         if (data != null)
         {
@@ -36,7 +41,14 @@ public class Chasing : MonoBehaviour
     {
         float distance = Vector3.Distance(transform.position, player.position);
 
-        if (!chasing && distance < detectRadius) chasing = true;
+        // The player just got close: bark once
+        if (!chasing && distance < detectRadius)
+        {
+            chasing = true;
+            Bark();
+        }
+
+        // The player went far away: the dog can bark again next time
         if (chasing && distance > loseRadius) chasing = false;
 
         if (chasing)
@@ -50,6 +62,12 @@ public class Chasing : MonoBehaviour
             if (!agent.pathPending && agent.remainingDistance < 0.5f)
                 PickRandomRoadPoint();
         }
+    }
+
+    void Bark()
+    {
+        if (audioSource != null && barkSound != null)
+            audioSource.PlayOneShot(barkSound);
     }
 
     void PickRandomRoadPoint()
